@@ -518,6 +518,34 @@
   .review-other-control{width:62px;gap:2px;flex-wrap:wrap}
 }
 
+
+/* 一発正解：結果一覧でも解説画面と同じ牌画像ベースで表示 */
+.summary-review-visual{margin-top:2px}
+.summary-review-visual .review-hand{margin:28px 0 12px}
+.summary-review-visual .review-breakdown-grid{margin-top:6px}
+.summary-review-visual .review-rank-side{justify-content:flex-start}
+.summary-review-visual .review-rank-badge{margin-bottom:3px}
+.summary-review-visual .review-tile-wrap{cursor:pointer}
+.summary-review-visual-note{text-align:center;color:#6b756f;font-size:11px;margin:0 0 5px}
+@media(max-width:520px){
+  .summary-review-visual .review-hand{margin:30px 0 10px}
+  .summary-review-visual-note{font-size:9px}
+}
+
+
+@media(max-width:640px){
+  .summary-review-visual .review-breakdown-grid{
+    --review-fixed-tile:19px!important;
+    --review-fixed-gap:1px!important;
+  }
+}
+
+
+/* 結果一覧の一発正解解説：通常解説と同じ比較操作 */
+.summary-review-visual .review-rank-controls{display:flex;flex-direction:column;align-items:center;gap:2px}
+.summary-review-visual .review-hand-row{margin-top:0}
+.summary-review-visual .review-other-control{align-self:center}
+
 </style>
 </head>
 <body>
@@ -636,7 +664,193 @@ function openReview(index=reviewHistory.length-1){if(!reviewHistory.length)retur
 function moveReview(step){if(!reviewHistory.length)return;reviewIndex=(reviewIndex+step+reviewHistory.length)%reviewHistory.length;renderReview();alignReviewLayout()}
 window.addEventListener('resize',()=>{if($('reviewDialog')?.open)alignReviewLayout()});
 function makeReviewHand(hand){const box=document.createElement('div');box.className='review-hand';hand.split(' ').sort((a,b)=>tileOrder(a)-tileOrder(b)).forEach(c=>{const t=document.createElement('span');t.className='review-tile';setTileFace(t,c);t.title=nm(c);box.appendChild(t)});return box}
-function renderSummary(){const list=$('summaryList');list.innerHTML='';$('summaryStats').textContent=`${reviewHistory.length}問完了　｜　○ ${score}問　｜　× ${mistakes}問　｜　経過時間 ${timeText(elapsed())}`;$('retryWrongBtn').hidden=!wrongQuestionsForRetry().length;$('startOverBtn').hidden=i>=order.length;if(!reviewHistory.length){const p=document.createElement('p');p.textContent='まだ終了した問題はありません。';p.style.textAlign='center';list.appendChild(p);return}reviewHistory.forEach(x=>{const d=document.createElement('details');d.className='summary-item';const s=document.createElement('summary'),status=document.createElement('span');status.className=x.firstTry?'status-ok':'status-ng';status.textContent=x.firstTry?'○ 一発正解':'× 間違いあり';s.append(status,document.createTextNode(`　問題${x.number}`));const body=document.createElement('div');body.className='summary-body';body.appendChild(makeReviewHand(x.hand));const a=document.createElement('p');a.className='dialog-answer';a.textContent=x.answer;const reason=document.createElement('p');reason.textContent=x.reason;body.append(a,reason);if(x.wrongChoices.length){const w=document.createElement('p');w.textContent='選んだ不正解牌：'+x.wrongChoices.map(nm).join('・');body.appendChild(w)}d.append(s,body);list.appendChild(d)})}
+function makeSummaryReviewVisual(x){
+  const root=document.createElement('div');root.className='summary-review-visual';
+  const note=document.createElement('div');note.className='summary-review-visual-note';note.textContent='手牌の候補牌をクリックで内訳切替';root.appendChild(note);
+
+  const selected=new Map(),hiddenRanks=new Set();
+  let otherCandidatesHidden=false;
+  const discardMap=new Map();
+  x.top.forEach((entry,idx)=>{
+    const rank=idx+1;
+    if(entry.tiles&&entry.tiles.length)selected.set(rank,entry.tiles[0]);
+    entry.tiles.forEach(code=>discardMap.set(code,{
+      rank,
+      count:entry.count,
+      breakdown:(entry.breakdowns&&entry.breakdowns[code])?entry.breakdowns[code]:[]
+    }));
+  });
+
+  const helpBubble=document.createElement('div');
+  helpBubble.className='review-mobile-help-bubble';
+  helpBubble.setAttribute('role','tooltip');
+  helpBubble.setAttribute('aria-hidden','true');
+  root.appendChild(helpBubble);
+
+  function hideHelp(){
+    helpBubble.classList.remove('show');
+    helpBubble.setAttribute('aria-hidden','true');
+  }
+  function showHelp(helpBtn,control){
+    if(!helpBtn||!control)return;
+    helpBubble.textContent=control.dataset.help||'';
+    helpBubble.classList.add('show');
+    helpBubble.setAttribute('aria-hidden','false');
+    requestAnimationFrame(()=>{
+      const r=helpBtn.getBoundingClientRect(),b=helpBubble.getBoundingClientRect(),gap=7;
+      let left=r.left+r.width/2-b.width/2;
+      left=Math.max(8,Math.min(window.innerWidth-b.width-8,left));
+      let top=r.top-b.height-gap;
+      if(top<8)top=r.bottom+gap;
+      helpBubble.style.left=`${left}px`;
+      helpBubble.style.top=`${top}px`;
+    });
+  }
+
+  const grid=document.createElement('div');grid.className='review-breakdown-grid';
+  for(let rank=1;rank<=3;rank++){
+    const block=document.createElement('div');block.className=`review-rank-block rank-${rank}`;block.dataset.rank=String(rank);
+    const side=document.createElement('div');side.className='review-rank-side';
+
+    const controls=document.createElement('div');controls.className='review-rank-controls';
+    const badge=document.createElement('div');badge.className='review-rank-badge';badge.textContent=rank;
+    const controlRow=document.createElement('div');controlRow.className='review-control-row';
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='review-rank-toggle';
+    toggle.textContent='消す';toggle.setAttribute('aria-pressed','false');
+    toggle.dataset.help='この順位を比較対象から外し、内訳と手牌の枠・数字を隠します';
+    toggle.addEventListener('click',e=>{
+      e.preventDefault();e.stopPropagation();
+      if(hiddenRanks.has(rank))hiddenRanks.delete(rank);else hiddenRanks.add(rank);
+      hideHelp();update();
+    });
+    const help=document.createElement('button');help.type='button';help.className='review-mobile-help';
+    help.setAttribute('aria-label',`${rank}位の消す・戻すボタンの説明`);help.textContent='?';
+    help.addEventListener('click',e=>{
+      e.preventDefault();e.stopPropagation();
+      if(helpBubble.classList.contains('show'))hideHelp();else showHelp(help,toggle);
+    });
+    controlRow.append(toggle,help);controls.append(badge,controlRow);
+
+    const selectedBox=document.createElement('div');selectedBox.className='review-selected-answer';
+    side.append(controls,selectedBox);
+
+    const main=document.createElement('div');main.className='review-rank-main';
+    const pool=document.createElement('div');pool.className='review-breakdown-pool';
+    main.appendChild(pool);block.append(side,main);grid.appendChild(block);
+  }
+
+  const handBox=document.createElement('div');handBox.className='review-hand';
+  const rankMapMulti=new Map();
+  x.top.forEach((entry,idx)=>entry.tiles.forEach(c=>{
+    if(!rankMapMulti.has(c))rankMapMulti.set(c,[]);
+    rankMapMulti.get(c).push({rank:idx+1,count:entry.count});
+  }));
+  const highlighted=new Set();
+  x.hand.split(' ').sort((a,b)=>tileOrder(a)-tileOrder(b)).forEach(c=>{
+    const wrap=document.createElement('span');wrap.className='review-tile-wrap';wrap.dataset.code=c;
+    const hits=rankMapMulti.get(c);
+    if(hits&&!highlighted.has(c)){
+      const hit=hits[0];highlighted.add(c);wrap.classList.add(`rank-${hit.rank}`);
+      const count=document.createElement('span');count.className=`review-count rank-${hit.rank}`;count.textContent=hit.count;wrap.appendChild(count);
+    }
+    const t=document.createElement('span');t.className='review-tile';setTileFace(t,c);t.title=nm(c);wrap.appendChild(t);
+    if(hits){
+      wrap.addEventListener('click',e=>{
+        e.stopPropagation();
+        for(const hit of hits){
+          if(selected.get(hit.rank)!==c){selected.set(hit.rank,c);update();return}
+        }
+      });
+    }
+    handBox.appendChild(wrap);
+  });
+
+  const otherControl=document.createElement('div');otherControl.className='review-other-control';
+  const otherToggle=document.createElement('button');otherToggle.type='button';otherToggle.className='review-other-toggle';
+  otherToggle.textContent='未選択候補OFF';otherToggle.setAttribute('aria-pressed','false');
+  otherToggle.dataset.help='現在選択していない候補牌の枠と数字を隠します';
+  otherToggle.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    otherCandidatesHidden=!otherCandidatesHidden;
+    hideHelp();update();
+  });
+  const otherHelp=document.createElement('button');otherHelp.type='button';otherHelp.className='review-mobile-help';
+  otherHelp.setAttribute('aria-label','未選択候補ボタンの説明');otherHelp.textContent='?';
+  otherHelp.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    if(helpBubble.classList.contains('show'))hideHelp();else showHelp(otherHelp,otherToggle);
+  });
+  otherControl.append(otherToggle,otherHelp);
+
+  const handRow=document.createElement('div');handRow.className='review-hand-row';
+  const spacer=document.createElement('span');spacer.className='review-hand-side-spacer';spacer.setAttribute('aria-hidden','true');
+  handRow.append(otherControl,handBox,spacer);
+
+  function update(){
+    const orderSet=new Set(),sets=[];
+    for(const [rank,code] of selected.entries()){
+      if(hiddenRanks.has(rank))continue;
+      const info=discardMap.get(code);
+      const set=new Set((info?.breakdown||[]).map(v=>v.tile));
+      sets.push(set);
+      (info?.breakdown||[]).forEach(v=>orderSet.add(v.tile));
+    }
+    const order=Array.from(orderSet).sort((a,b)=>tileOrder(a)-tileOrder(b));
+    grid.style.setProperty('--review-cols',String(Math.max(order.length,1)));
+    grid.style.setProperty('--review-fixed-tile','23px');
+    grid.style.setProperty('--review-fixed-gap','1px');
+
+    const common=new Set();
+    if(sets.length>=2){
+      sets[0].forEach(tile=>{
+        if(sets.slice(1).every(s=>s.has(tile)))common.add(tile);
+      });
+    }
+
+    grid.querySelectorAll('.review-rank-block').forEach(block=>{
+      const rank=Number(block.dataset.rank||0);
+      const hidden=hiddenRanks.has(rank);
+      block.classList.toggle('is-hidden',hidden);
+      const toggle=block.querySelector('.review-rank-toggle');
+      if(toggle){
+        toggle.textContent=hidden?'戻す':'消す';
+        toggle.setAttribute('aria-pressed',String(hidden));
+        toggle.dataset.help=hidden
+          ?'この順位を比較対象に戻し、内訳と手牌の枠・数字を表示します'
+          :'この順位を比較対象から外し、内訳と手牌の枠・数字を隠します';
+      }
+      const code=selected.get(rank),info=discardMap.get(code);
+      if(!hidden)renderBreakdownPool(block.querySelector('.review-breakdown-pool'),info,order,common);
+      renderSelectedAnswer(block.querySelector('.review-selected-answer'),code,info);
+    });
+
+    handBox.classList.toggle('hide-other-candidates',otherCandidatesHidden);
+    otherToggle.textContent=otherCandidatesHidden?'未選択候補ON':'未選択候補OFF';
+    otherToggle.setAttribute('aria-pressed',String(otherCandidatesHidden));
+    otherToggle.dataset.help=otherCandidatesHidden
+      ?'現在選択していない候補牌の枠と数字を表示します'
+      :'現在選択していない候補牌の枠と数字を隠します';
+
+    handBox.querySelectorAll('.review-tile-wrap').forEach(w=>w.classList.remove('selected-answer','hidden-rank'));
+    const used=new Set();
+    for(const [rank,code] of selected.entries()){
+      const isHidden=hiddenRanks.has(rank);
+      handBox.querySelectorAll(`.review-tile-wrap.rank-${rank}`).forEach(el=>el.classList.toggle('hidden-rank',isHidden));
+      const candidates=Array.from(handBox.querySelectorAll(`.review-tile-wrap.rank-${rank}[data-code="${code}"]`));
+      const wrap=candidates.find(el=>!used.has(el))||candidates[0];
+      if(wrap){wrap.classList.add('selected-answer');used.add(wrap)}
+    }
+  }
+
+  root.addEventListener('click',e=>{
+    if(!e.target.closest('.review-mobile-help')&&!e.target.closest('.review-mobile-help-bubble'))hideHelp();
+  });
+
+  root.append(handRow,grid);
+  update();
+  return root;
+}
+function renderSummary(){const list=$('summaryList');list.innerHTML='';$('summaryStats').textContent=`${reviewHistory.length}問完了　｜　○ ${score}問　｜　× ${mistakes}問　｜　経過時間 ${timeText(elapsed())}`;$('retryWrongBtn').hidden=!wrongQuestionsForRetry().length;$('startOverBtn').hidden=i>=order.length;if(!reviewHistory.length){const p=document.createElement('p');p.textContent='まだ終了した問題はありません。';p.style.textAlign='center';list.appendChild(p);return}reviewHistory.forEach(x=>{const d=document.createElement('details');d.className='summary-item';const s=document.createElement('summary'),status=document.createElement('span');status.className=x.firstTry?'status-ok':'status-ng';status.textContent=x.firstTry?'○ 一発正解':'× 間違いあり';s.append(status,document.createTextNode(`　問題${x.number}`));const body=document.createElement('div');body.className='summary-body';if(x.firstTry){body.appendChild(makeSummaryReviewVisual(x))}else{body.appendChild(makeReviewHand(x.hand));const a=document.createElement('p');a.className='dialog-answer';a.textContent=x.answer;const reason=document.createElement('p');reason.textContent=x.reason;body.append(a,reason);if(x.wrongChoices.length){const w=document.createElement('p');w.textContent='選んだ不正解牌：'+x.wrongChoices.map(nm).join('・');body.appendChild(w)}}d.append(s,body);list.appendChild(d)})}
 function openSummary(){pauseTimer();renderSummary();$('resumeBtn').textContent=i>=order.length?'結果に戻る':'続きから始める';$('summaryDialog').showModal()}
 function resumeFromSummary(){$('summaryDialog').close();resumeTimer()}
 function wrongQuestionsForRetry(){const ids=reviewHistory.filter(x=>!x.firstTry).map(x=>x.sourceId);if(currentHadWrong&&i<order.length)ids.push(order[i].id);return [...new Set(ids)].map(id=>Q.find(q=>q.id===id)).filter(Boolean)}
