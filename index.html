@@ -642,7 +642,8 @@ function resumeFromSummary(){$('summaryDialog').close();resumeTimer()}
 function wrongQuestionsForRetry(){const ids=reviewHistory.filter(x=>!x.firstTry).map(x=>x.sourceId);if(currentHadWrong&&i<order.length)ids.push(order[i].id);return [...new Set(ids)].map(id=>Q.find(q=>q.id===id)).filter(Boolean)}
 function retryWrongQuestions(){const retryQuestions=wrongQuestionsForRetry();if(!retryQuestions.length)return;const originWasFull100=isRetryRound?retryOriginWasFull100:order.length===100&&reviewHistory.length===100;if($('summaryDialog').open)$('summaryDialog').close();if($('reviewDialog').open)$('reviewDialog').close();$('game').innerHTML=initialGameHtml;start(retryQuestions,true,originWasFull100)}
 function restartAllQuestions(){if($('summaryDialog').open)$('summaryDialog').close();if($('reviewDialog').open)$('reviewDialog').close();$('game').innerHTML=initialGameHtml;start(Q,false,false)}
-function resultPostText(){const tags='#テンパイ枚数トレーニング',time=`タイム ${timeText(elapsed())}`,footer=`${time}
+function resultPostText(){const tags='#テンパイ枚数トレーニング',gameUrl='https://hokusai7.github.io/tenpai-training/',time=`タイム ${timeText(elapsed())}`,footer=`${time}
+${gameUrl}
 ${tags}`;if(isRetryRound){const lead=retryOriginWasFull100?'テンパイ枚数トレーニング100問完走後、':'テンパイ枚数トレーニングで';return score===order.length?`${lead}間違えた${order.length}問をやり直して全問正解！🀄
 ${footer}`:`${lead}間違えた問題をやり直し！🀄
 ${order.length}問中${score}問正解（間違いあり ${mistakes}問）
