@@ -546,11 +546,56 @@
 .summary-review-visual .review-hand-row{margin-top:0}
 .summary-review-visual .review-other-control{align-self:center}
 
+
+/* 背景色選択 */
+.theme-bar{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:9px 20px;background:var(--theme-toolbar,#edeae2);border-bottom:1px solid var(--line);color:var(--ink)}
+.theme-bar label{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:700}
+.theme-bar select{max-width:145px;border:1px solid #8e9e9a;border-radius:8px;padding:5px 7px;background:var(--theme-input,#fff);color:var(--theme-input-ink,#203a40);font:inherit;font-size:12px;cursor:pointer}
+.theme-bar select:focus-visible{outline:3px solid #d5a84d;outline-offset:2px}
+body[data-inner-theme="white"]{--paper:#fff;--theme-toolbar:#f1f3f6}
+body[data-inner-theme="blue"]{--paper:#eaf3fc;--theme-toolbar:#dbe9f5}
+body[data-inner-theme="pink"]{--paper:#fff0f3;--theme-toolbar:#f5e0e7}
+body[data-inner-theme="gray"]{--paper:#e8ebef;--theme-toolbar:#dae0e6}
+body[data-inner-theme="cream"]{--paper:#f3f1ea;--theme-toolbar:#edeae2}
+body[data-inner-theme="black"]{--ink:#f0f4f7;--green:#d4eaf7;--green2:#aed1e6;--paper:#151b23;--line:#465361;--red:#ff9990;--theme-toolbar:#202a35;--theme-input:#344151;--theme-input-ink:#f4f7fb;color:var(--ink)}
+body[data-inner-theme="black"] .app{border-color:#56606b;box-shadow:0 20px 65px #0009}
+body[data-inner-theme="black"] header{background:#202a35}
+body[data-inner-theme="black"] :is(.sub,.score small,.problem-stats,.prev-toggle,.image-credit,.legend,.summary-stats,.review-subnote,.review-breakdown-empty,.reading){color:#c1cfdd!important}
+body[data-inner-theme="black"] :is(.timer-btn,.end-btn,.top-restart-btn,.prev-explain-btn,.review-btn,.review-nav,.review-other-toggle,.review-rank-toggle,.summary-open-review){background:#354454;color:#eff6ff;border-color:#8193a4}
+body[data-inner-theme="black"] .end-btn{color:#ffd2ce;border-color:#b98382}
+body[data-inner-theme="black"] :is(.pill,.prev-top){background:#2c3845;color:#eef3fa;border-color:#66798a}
+body[data-inner-theme="black"] .pill strong{color:#fff}
+body[data-inner-theme="black"] .progress{background:#3b4a59}
+body[data-inner-theme="black"] .rule{background:#24303b;color:#e4edf4}
+body[data-inner-theme="black"] :is(.rule b,.rules-details>summary,.glossary summary,.glossary dt,.glossary dd,.image-credit a){color:#ecf5fd}
+body[data-inner-theme="black"] :is(.glossary,.glossary dt,.glossary dd){border-color:#50606f}
+body[data-inner-theme="black"] .result{background:#2f2930;border-color:#805962;color:#f7eef0}
+body[data-inner-theme="black"] dialog{background:#202a35;color:#f0f5fb}
+body[data-inner-theme="black"] :is(.summary-item,.summary-body,.review-pool,.review-rank-main){background:#2b3845;color:#f0f5fb;border-color:#607283}
+body[data-inner-theme="black"] :is(.review-rank-block.rank-1 .review-rank-main,.review-rank-block.rank-2 .review-rank-main,.review-rank-block.rank-3 .review-rank-main){background:#354251;border-color:#7d8c9b}
+body[data-inner-theme="black"] :is(.review-breakdown-pool,.review-tooltip){background:#415061;color:#fff;border-color:#8090a0}
+body[data-inner-theme="black"] :is(.review-breakdown-num,.review-selected-answer-count,.review-pool-num,.review-tooltip-num){color:#183241!important}
+body[data-inner-theme="black"] .review-breakdown-item:not(.common-all) .review-breakdown-num{color:#f0f5fb!important}
+body[data-inner-theme="black"] :is(.summary-context,.summary-answer,.dialog-answer){color:#d6edff}
+body[data-inner-theme="black"] :is(.correct-count,.status-ok){color:#94e0a5}
+body[data-inner-theme="black"] :is(.wrong-count,.status-ng){color:#ffaaa2}
+body[data-inner-theme="black"] :is(.start-over-btn,.retry-wrong-btn,.resume-btn,.restart,.next,.close-dialog){border-color:#aab8c8}
+body[data-inner-theme="black"] :is(.start-over-btn,.retry-wrong-btn){background:#344353;color:#f4f6fc}
+body[data-inner-theme="black"] :is(.next,.close-dialog,.resume-btn){background:#376c83;color:white}
+body[data-inner-theme="black"] .finish .big{color:#f0f5fb}
+body[data-inner-theme="black"] .prev-badge{color:white}
+body[data-outer-theme="green"]{background:radial-gradient(circle at 20% 0,#2c6d57 0,#123d32 46%,#09251e 100%)}
+body[data-outer-theme="white"]{background:#f5f5f5}
+body[data-outer-theme="blue"]{background:radial-gradient(circle at 20% 0,#4a7d91 0,#173f57 46%,#0b2635 100%)}
+body[data-outer-theme="pink"]{background:#f3dce6}
+body[data-outer-theme="black"]{background:#171c25}
+@media(max-width:520px){.theme-bar{padding:9px 10px;justify-content:center;gap:7px}.theme-bar label{font-size:11px}.theme-bar select{max-width:128px;font-size:11px}body[data-outer-theme]{background:var(--paper)}}
 </style>
 </head>
 <body>
 <div class="app">
   <header><div><h1>テンパイ枚数トレーニング</h1><div class="sub">テンパイする枚数が最大になる打牌を選ぼう</div></div><div class="score"><span id="score">0</span> 正解<small id="streak" aria-label="連続正解0"></small></div></header>
+<div class="theme-bar" aria-label="背景色の設定"><label>ゲーム内 <select id="innerThemeSelect"><option value="cream">生成り（標準）</option><option value="white">白</option><option value="blue">淡い青</option><option value="pink">淡いピンク</option><option value="gray">ライトグレー</option><option value="black">黒</option></select></label><label>ゲーム外 <select id="outerThemeSelect"><option value="blue">濃い青（標準）</option><option value="green">深緑</option><option value="white">白</option><option value="pink">淡いピンク</option><option value="black">黒</option></select></label></div>
   <main id="game">
     <div class="progress"><i id="bar"></i></div>
     <div class="action-row"><button class="timer-btn" id="timerBtn">00:00</button><div class="prompt"><strong>テンパイ枚数が最大になる牌をクリック</strong></div><div class="action-buttons"><button class="top-restart-btn" id="topRestartBtn">最初から</button><button class="end-btn" id="endBtn">ここで終了</button></div><div class="sub-row"><div class="problem-stats"><span id="counter">問題1/100</span><span class="score-line"><span class="correct-count">○<span id="correctCount">0</span></span><span class="wrong-count">×<span id="wrongCount">0</span></span></span></div><button class="prev-explain-btn" id="prevExplainBtn" disabled>前の問題を解説</button></div></div>
@@ -867,6 +912,20 @@ ${order.length}問中${score}問正解（間違いあり ${mistakes}問）
 ${footer}`}
 function shareResultToX(){window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(resultPostText())}`,'_blank','noopener,noreferrer')}
 function finish(){pauseTimer();clearInterval(timerLoop);const finalTime=timeText(elapsed()),guide=$('game').querySelector('.image-credit').outerHTML+$('game').querySelector('.rule').outerHTML,hasWrong=reviewHistory.some(x=>!x.firstTry),canShare=(!isRetryRound&&order.length===100)||(isRetryRound&&retryOriginWasFull100&&score===order.length);$('bar').style.width='100%';$('game').classList.remove('game-paused');$('game').innerHTML=`<div class="finish"><div>全${order.length}問終了</div><div class="big">${score} / ${order.length}</div><p>経過時間 ${finalTime}</p><p>${score===order.length?'全問一発正解！ テンパイ枚数の比較は完璧です。':score>=order.length*.7?'かなり身についています。もう一度挑戦して定着させよう。':'上位3位の枚数を確認しながら、もう一度挑戦してみよう。'}</p>${canShare?'<button class="share-x-btn" onclick="shareResultToX()">Xで結果をポスト</button>':''}${reviewHistory.length?'<button class="review-btn" onclick="openSummary()">全問題の正誤と解説を見る</button>':''}${hasWrong?'<button class="retry-wrong-btn" onclick="retryWrongQuestions()">間違えた問題をやり直す</button>':''}<br><br><button class="restart" onclick="restartAllQuestions()">もう一度挑戦</button></div>${guide}`}
+
+// 背景色は出題状態とは独立して保存
+(function setupThemes(){
+ const allowedInner=['cream','white','blue','pink','gray','black'];
+ const allowedOuter=['blue','green','white','pink','black'];
+ function get(key,fallback,allowed){try{const v=localStorage.getItem(key);return allowed.includes(v)?v:fallback}catch(e){return fallback}}
+ function save(key,value){try{localStorage.setItem(key,value)}catch(e){}}
+ const inner=document.getElementById('innerThemeSelect'),outer=document.getElementById('outerThemeSelect');
+ inner.value=get('tenpai-inner-background','cream',allowedInner);
+ outer.value=get('tenpai-outer-background','blue',allowedOuter);
+ function apply(){document.body.dataset.innerTheme=inner.value;document.body.dataset.outerTheme=outer.value;save('tenpai-inner-background',inner.value);save('tenpai-outer-background',outer.value)}
+ inner.addEventListener('change',apply);outer.addEventListener('change',apply);apply();
+})();
+
 start();
 </script>
 </body>
